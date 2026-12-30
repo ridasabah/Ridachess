@@ -20,7 +20,7 @@ const profiles = [
 let game = new Chess(), selected=null, legal=[], orientation="w", engine=null, engineReady=false, active=profiles[4], busy=false, history=[], lastMove=null, pendingPromotion=null, aiTimer=null, gameToken=0;
 const pieceGlyph={wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"};
 function initEngine(){
-  const url="https://cdn.jsdelivr.net/npm/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js";
+  const url="https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js";
   try{
     engine=new Worker(url);
     engine.onmessage=e=>{const msg=String(e.data);if(msg==="uciok"){engine.postMessage("isready");return;}if(msg==="readyok"){engineReady=true;$("engineBadge").textContent="المحرك جاهز";$("engineState").textContent="Stockfish جاهز";return;}if(msg.startsWith("bestmove")){const uci=msg.split(/\s+/)[1];if(uci&&uci!=="(none)"&&busy){const from=uci.slice(0,2),to=uci.slice(2,4),promotion=uci[4];const move=game.move({from,to,promotion});if(move){lastMove={from,to};history.push(move.san);selected=null;render();}busy=false;$("engineState").textContent="Stockfish جاهز";updateStatus();}}};
@@ -33,7 +33,7 @@ function renderBoard(){
  for(const rank of ranks)for(const file of files){const sq=file+rank,p=game.get(sq),b=document.createElement("button");b.className="square "+(((files.indexOf(file)+ranks.indexOf(rank))%2)?"dark":"light");b.dataset.square=sq;
   if(selected===sq)b.classList.add("selected");if(lastMove&&(lastMove.from===sq||lastMove.to===sq))b.classList.add("last");
   if(legal.some(m=>m.to===sq)){b.classList.add(p?"capture":"legal");}
-  b.textContent=p?pieceGlyph[p.color+p.type]:"";b.setAttribute("aria-label",sq);b.onclick=()=>onSquare(sq);board.appendChild(b);
+  b.innerHTML=p?`<img class="piece ${p.color==="w"?"white-piece":"black-piece"}" draggable="false" alt="${p.type}" src="https://lichess1.org/assets/piece/cburnett/${p.color}${p.type.toUpperCase()}.svg">`:"";b.setAttribute("aria-label",sq);b.onclick=()=>onSquare(sq);board.appendChild(b);
  }
 }
 function renderMoves(){const list=$("moves");if(!history.length){list.innerHTML='<p class="empty">لم تبدأ المباراة بعد.</p>';return;}list.innerHTML="";for(let i=0;i<history.length;i+=2){const row=document.createElement("div");row.className="move-row";row.innerHTML=`<span>${i/2+1}.</span><b>${history[i]}</b><b>${history[i+1]||""}</b>`;list.appendChild(row);}list.scrollTop=list.scrollHeight;}
@@ -44,7 +44,7 @@ function onSquare(sq){
  if(selected){const matches=legal.filter(m=>m.to===sq);if(matches.length){if(matches.some(m=>m.promotion)){showPromotion(matches);return;}makeMove(sq);return;}}
  if(p&&p.color===game.turn()){selected=sq;legal=game.moves({square:sq,verbose:true});renderBoard();}else{selected=null;legal=[];renderBoard();}
 }
-function showPromotion(moves){pendingPromotion={moves};const wrap=$("promotionChoices");wrap.innerHTML="";for(const type of ["q","r","b","n"]){const btn=document.createElement("button");btn.textContent=pieceGlyph[game.turn()+type];btn.onclick=()=>{const m=moves.find(x=>x.promotion===type);if(m)commitMove(m);$("promotion").classList.add("hidden");};wrap.appendChild(btn);} $("promotion").classList.remove("hidden");}
+function showPromotion(moves){pendingPromotion={moves};const wrap=$("promotionChoices");wrap.innerHTML="";for(const type of ["q","r","b","n"]){const btn=document.createElement("button");btn.innerHTML=`<img class="promotion-piece" alt="${type}" src="https://lichess1.org/assets/piece/cburnett/${game.turn()}${type.toUpperCase()}.svg">`;btn.onclick=()=>{const m=moves.find(x=>x.promotion===type);if(m)commitMove(m);$("promotion").classList.add("hidden");};wrap.appendChild(btn);} $("promotion").classList.remove("hidden");}
 function makeMove(to){const move=game.move({from:selected,to});if(move)afterMove(move);}
 function commitMove(m){const move=game.move({from:m.from,to:m.to,promotion:m.promotion});if(move)afterMove(move);}
 function afterMove(move){lastMove={from:move.from,to:move.to};history.push(move.san);selected=null;legal=[];render();updateStatus();if(!game.isGameOver()&&game.turn()!=="w"){const token=gameToken;aiTimer=setTimeout(()=>{if(token===gameToken)aiMove();},180);}}
@@ -64,4 +64,4 @@ $("flipBtn").onclick=()=>{orientation=orientation==="w"?"b":"w";renderBoard();};
 $("undoBtn").onclick=()=>{if(busy)return;if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}gameToken++;if(!game.history().length)return;game.undo();if(game.turn()==="b"&&game.history().length)game.undo();history=game.history();selected=null;legal=[];lastMove=null;render();updateStatus();};
 $("newBtn").onclick=startGame;
 $("themeBtn").onclick=()=>document.body.classList.toggle("light-mode");
-initEngine();drawProfiles();render();
+initEngine();drawProfiles();render();chooseProfile(profiles[4]);
