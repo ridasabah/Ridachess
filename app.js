@@ -17,13 +17,13 @@ const profiles = [
  {id:"capablanca",name:"Capablanca-inspired",cat:"legend",elo:2600,icon:"♔",style:"ملف هادئ ونهايات مستوحاة من كابابلانكا",skill:20,depth:18,noise:0},
  {id:"mittens",name:"MITTENS",cat:"special",elo:1,icon:"🐱",style:"تصنيف معروض 1؛ قوة فعلية عالية جداً",skill:20,depth:22,noise:0}
 ];
-let game = new Chess(), selected=null, legal=[], orientation="w", engine=null, engineReady=false, active=profiles[4], busy=false, history=[], lastMove=null, pendingPromotion=null;
+let game = new Chess(), selected=null, legal=[], orientation="w", engine=null, engineReady=false, active=profiles[4], busy=false, history=[], lastMove=null, pendingPromotion=null, aiTimer=null, gameToken=0;
 const pieceGlyph={wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"};
 function initEngine(){
-  const url="https://cdn.jsdelivr.net/npm/stockfish@17.1.0/stockfish-17.1-lite-single-03e3232.js";
+  const url="https://cdn.jsdelivr.net/npm/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232.js";
   try{
     engine=new Worker(url);
-    engine.onmessage=e=>{const msg=String(e.data);if(msg==="uciok"){engine.postMessage("isready");return;}if(msg==="readyok"){engineReady=true;$("engineBadge").textContent="المحرك جاهز";$("engineState").textContent="Stockfish جاهز";return;}if(msg.startsWith("bestmove")){const uci=msg.split(/\s+/)[1];if(uci&&uci!=="(none)"&&busy){const from=uci.slice(0,2),to=uci.slice(2,4),promotion=uci[4];const move=game.move({from,to,promotion});if(move){lastMove={from,to};selected=null;render();}busy=false;updateStatus();}}};
+    engine.onmessage=e=>{const msg=String(e.data);if(msg==="uciok"){engine.postMessage("isready");return;}if(msg==="readyok"){engineReady=true;$("engineBadge").textContent="المحرك جاهز";$("engineState").textContent="Stockfish جاهز";return;}if(msg.startsWith("bestmove")){const uci=msg.split(/\s+/)[1];if(uci&&uci!=="(none)"&&busy){const from=uci.slice(0,2),to=uci.slice(2,4),promotion=uci[4];const move=game.move({from,to,promotion});if(move){lastMove={from,to};history.push(move.san);selected=null;render();}busy=false;$("engineState").textContent="Stockfish جاهز";updateStatus();}}};
     engine.onerror=()=>{$("engineBadge").textContent="تعذر تحميل المحرك";$("engineState").textContent="تحقق من الاتصال ثم أعد تحميل الصفحة";};
     engine.postMessage("uci");
   }catch(e){$("engineBadge").textContent="تعذر تشغيل المحرك";}
@@ -47,10 +47,10 @@ function onSquare(sq){
 function showPromotion(moves){pendingPromotion={moves};const wrap=$("promotionChoices");wrap.innerHTML="";for(const type of ["q","r","b","n"]){const btn=document.createElement("button");btn.textContent=pieceGlyph[game.turn()+type];btn.onclick=()=>{const m=moves.find(x=>x.promotion===type);if(m)commitMove(m);$("promotion").classList.add("hidden");};wrap.appendChild(btn);} $("promotion").classList.remove("hidden");}
 function makeMove(to){const move=game.move({from:selected,to});if(move)afterMove(move);}
 function commitMove(m){const move=game.move({from:m.from,to:m.to,promotion:m.promotion});if(move)afterMove(move);}
-function afterMove(move){lastMove={from:move.from,to:move.to};history.push(move.san);selected=null;legal=[];render();updateStatus();if(!game.isGameOver()&&game.turn()!=="w")setTimeout(aiMove,180);}
+function afterMove(move){lastMove={from:move.from,to:move.to};history.push(move.san);selected=null;legal=[];render();updateStatus();if(!game.isGameOver()&&game.turn()!=="w"){const token=gameToken;aiTimer=setTimeout(()=>{if(token===gameToken)aiMove();},180);}}
 function updateStatus(){if(game.isGameOver()){let result=game.isCheckmate()?(game.turn()==="w"?"فاز الخصم بالكش مات":"فزت بالكش مات"):game.isDraw()?"تعادل":"انتهت المباراة";$("resultTitle").textContent=result;$("resultText").textContent=game.pgn()||"لا توجد نقلات";}else{$("resultTitle").textContent="المباراة جارية";$("resultText").textContent="كل نقلة تُحفظ ضمن سجل المباراة."}}
 function chooseProfile(p){active=p;$("opName").textContent=p.name;$("opRating").textContent=`${p.elo} Elo • ${p.cat.toUpperCase()}`;$("opAvatar").textContent=p.icon;$("engineState").textContent=engineReady?"Stockfish جاهز":"بانتظار تحميل المحرك";startGame();}
-function startGame(){game=new Chess();history=[];selected=null;legal=[];lastMove=null;busy=false;orientation="w";$("youColor").textContent="تلعب بالأبيض";render();$("resultTitle").textContent="مباراة جديدة";$("resultText").textContent=`خصمك: ${active.name}`;}
+function startGame(){gameToken++;if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}game=new Chess();history=[];selected=null;legal=[];lastMove=null;busy=false;orientation="w";$("youColor").textContent="تلعب بالأبيض";render();$("resultTitle").textContent="مباراة جديدة";$("resultText").textContent=`خصمك: ${active.name}`;}
 function aiMove(){
  if(!engineReady||busy||game.isGameOver())return;
  busy=true;$("engineState").textContent=`يفكر ${active.name}…`;
