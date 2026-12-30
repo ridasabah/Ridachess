@@ -52,7 +52,7 @@ function updateStatus(){if(game.isGameOver()){let result=game.isCheckmate()?(gam
 function chooseProfile(p){active=p;$("opName").textContent=p.name;$("opRating").textContent=`${p.elo} Elo • ${p.cat.toUpperCase()}`;$("opAvatar").textContent=p.icon;$("engineState").textContent=engineReady?"Stockfish جاهز":"بانتظار تحميل المحرك";startGame();}
 function startGame(){gameToken++;if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}game=new Chess();history=[];selected=null;legal=[];lastMove=null;busy=false;orientation="w";$("youColor").textContent="تلعب بالأبيض";render();$("resultTitle").textContent="مباراة جديدة";$("resultText").textContent=`خصمك: ${active.name}`;}
 function aiMove(){
- if(!engineReady||busy||game.isGameOver())return;
+ if(!engineReady||busy||game.isGameOver()||game.turn()!=="b")return;
  busy=true;$("engineState").textContent=`يفكر ${active.name}…`;
  engine.postMessage("ucinewgame");engine.postMessage("position fen "+game.fen());
  engine.postMessage(`setoption name Skill Level value ${active.skill}`);
@@ -61,7 +61,7 @@ function aiMove(){
 function drawProfiles(filter="all"){const grid=$("opponentGrid");grid.innerHTML="";profiles.filter(p=>filter==="all"||p.cat===filter).forEach(p=>{const card=document.createElement("article");card.className="op-card";card.innerHTML=`<div class="op-icon">${p.icon}</div><div class="op-info"><h3>${p.name}</h3><p>${p.style}</p><div class="elo">${p.elo===1?"1 ELO • SECRET BOSS":p.elo+" ELO"}</div></div><button>العب</button>`;card.querySelector("button").onclick=()=>{chooseProfile(p);document.querySelector("#play").scrollIntoView({behavior:"smooth"});};grid.appendChild(card);});}
 $("filters").onclick=e=>{const b=e.target.closest("[data-filter]");if(!b)return;document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");drawProfiles(b.dataset.filter);};
 $("flipBtn").onclick=()=>{orientation=orientation==="w"?"b":"w";renderBoard();};
-$("undoBtn").onclick=()=>{if(busy)return;game.undo();if(game.turn()==="b")game.undo();history=game.history();lastMove=null;render();updateStatus();};
+$("undoBtn").onclick=()=>{if(busy)return;if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}gameToken++;if(!game.history().length)return;game.undo();if(game.turn()==="b"&&game.history().length)game.undo();history=game.history();selected=null;legal=[];lastMove=null;render();updateStatus();};
 $("newBtn").onclick=startGame;
 $("themeBtn").onclick=()=>document.body.classList.toggle("light-mode");
 initEngine();drawProfiles();render();
