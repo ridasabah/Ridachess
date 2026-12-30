@@ -12,10 +12,10 @@ const profiles = [
  {id:"expert",name:"الخبير",cat:"advanced",elo:1800,icon:"♜",style:"حسابات أعمق ونهايات أفضل",skill:16,depth:13,noise:.08},
  {id:"master",name:"Master",cat:"gm",elo:2200,icon:"♛",style:"خصم قوي بمحرك شطرنج",skill:20,depth:16,noise:0},
  {id:"grandmaster",name:"Grandmaster",cat:"gm",elo:2500,icon:"♚",style:"قوة محرك عالية",skill:20,depth:20,noise:0},
- {id:"fischer",name:"Bobby Fischer-inspired",cat:"legend",elo:2700,icon:"👑",style:"ملف أسلوب مستوحى من مباريات فيشر التاريخية؛ ليس نسخة منه",skill:20,depth:18,noise:0},
- {id:"tal",name:"Mikhail Tal-inspired",cat:"legend",elo:2650,icon:"🔥",style:"ملف هجومي مستوحى من مباريات تال",skill:20,depth:17,noise:0},
- {id:"capablanca",name:"Capablanca-inspired",cat:"legend",elo:2600,icon:"♔",style:"ملف هادئ ونهايات مستوحاة من كابابلانكا",skill:20,depth:18,noise:0},
- {id:"mittens",name:"MITTENS",cat:"special",elo:1,icon:"🐱",style:"تصنيف معروض 1؛ قوة فعلية عالية جداً",skill:20,depth:22,noise:0}
+ {id:"fischer",name:"Bobby Fischer-inspired",cat:"legend",elo:2700,icon:"👑",style:"إعداد مستوحى من فيشر؛ ليس محاكاة فعلية لأسلوبه",skill:20,depth:18,noise:0},
+ {id:"tal",name:"Mikhail Tal-inspired",cat:"legend",elo:2650,icon:"🔥",style:"إعداد مستوحى من تال؛ ليس محاكاة فعلية لأسلوبه",skill:20,depth:17,noise:0},
+ {id:"capablanca",name:"Capablanca-inspired",cat:"legend",elo:2600,icon:"♔",style:"إعداد مستوحى من كابابلانكا؛ ليس محاكاة فعلية لأسلوبه",skill:20,depth:18,noise:0},
+ {id:"mittens",name:"MITTENS",cat:"special",elo:1,icon:"🐱",style:"خصم خاص بإعداد محرك قوي نسبياً؛ ليس تصنيفاً رسمياً",skill:20,depth:22,noise:0}
 ];
 let game = new Chess(), selected=null, legal=[], orientation="w", engine=null, engineReady=false, active=profiles[4], busy=false, history=[], lastMove=null, pendingPromotion=null, aiTimer=null, gameToken=0;
 const pieceGlyph={wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"};
